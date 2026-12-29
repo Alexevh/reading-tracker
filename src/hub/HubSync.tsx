@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { downloadBackup } from '../db/backup'
 import { goalFor } from '../db/db'
-import { FIRST_YEAR, yearOf } from '../domain/dates'
 import { useLibrary } from '../state/library'
 import { offerHubBackup, publishHubBackup, scheduleHubSync } from './hub-client'
 import { HUB_APP_ID, hubSummary } from './summary'
@@ -12,7 +11,7 @@ export function HubSync() {
   const last = settings.lastBackupAt
 
   useEffect(() => {
-    scheduleHubSync(() => hubSummary(facts, today, goalFor(goals, Math.max(FIRST_YEAR, yearOf(today)))))
+    scheduleHubSync(() => hubSummary(facts, today, (year) => goalFor(goals, year)))
   }, [facts, goals, today])
   useEffect(() => {
     if (last) void publishHubBackup(HUB_APP_ID, { id: last, date: last, format: 'library-quest-json', formatVersion: '1' })

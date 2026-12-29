@@ -5,10 +5,21 @@ import type { HubEvent, HubSummaryInput } from './hub-client'
 
 export const HUB_APP_ID = 'reading-tracker'
 
+/** Día en que se cumplieron las dos metas del año, la de libros y la de páginas. */
+function goalsMetOn(facts: Facts, { year, books, pages }: Goal): string | undefined {
+  const finished = facts.readings.flatMap((r) => (r.finishedOn && yearOf(r.finishedOn) === year ? [r.finishedOn] : [])).sort()
+  const sessions = facts.sessions.filter((s) => yearOf(s.date) === year).sort((a, b) => a.date.localeCompare(b.date))
+  let read = 0
+  const pagesOn = sessions.find((s) => (read += s.pages) >= pages)?.date
+  const booksOn = finished[books - 1]
+  return pagesOn && booksOn && (pagesOn > booksOn ? pagesOn : booksOn)
+}
+
 /** Resumen para Personal Hub: sesiones y libros terminados. Las notas, citas y comentarios no salen de la app. */
-export function hubSummary(facts: Facts, today: string, goal: Goal): HubSummaryInput {
+export function hubSummary(facts: Facts, today: string, goalOf: (year: number) => Goal): HubSummaryInput {
   const engine = buildEngine(facts, today)
   const year = Math.max(FIRST_YEAR, yearOf(today))
+  const goal = goalOf(year)
   const chronicle = buildYear(facts, engine, year)
   const titles = new Map(facts.books.map((b) => [b.id, b.title.slice(0, 200)]))
   const title = (bookId: string) => titles.get(bookId) ?? 'un libro'
@@ -19,6 +30,10 @@ export function hubSummary(facts: Facts, today: string, goal: Goal): HubSummaryI
     })),
     ...facts.readings.flatMap((r) => (r.finishedOn ? [{ id: `libro-${r.id}`, date: r.finishedOn, category: 'libro', description: `Libro terminado: «${title(r.bookId)}»` }] : [])),
   ]
+  for (let y = FIRST_YEAR; y <= yearOf(today); y++) {
+    const date = goalsMetOn(facts, goalOf(y))
+    if (date) recentEvents.push({ id: `metas-${y}`, date, category: 'hito', description: `Metas de lectura de ${y} cumplidas` })
+  }
   return {
     appId: HUB_APP_ID,
     appName: 'The Library Quest',
