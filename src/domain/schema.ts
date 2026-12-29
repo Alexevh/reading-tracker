@@ -4,7 +4,7 @@ import { z } from 'zod'
 z.config({ jitless: true })
 
 /** Versión del esquema de datos. Al cambiar la forma de los datos: subirla y agregar una migración en db/backup.ts. */
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 
 const realDate = (s: string) => {
   const d = new Date(`${s}T00:00:00Z`)
@@ -34,6 +34,10 @@ export const bookSchema = z.object({
   publisher: z.string().max(200).optional(),
   publishedYear: z.number().int().min(-3000).max(2200).optional(),
   acquiredOn: isoDay.optional(),
+  /** Siempre ISBN-13, sin guiones. */
+  isbn: z.string().regex(/^97[89]\d{10}$/, 'ISBN inválido').optional(),
+  /** Edición en Open Library, para enlazar su ficha. */
+  openLibraryId: z.string().regex(/^OL\d+M$/, 'Identificador de Open Library inválido').optional(),
   status: bookStatus,
   rating: z.number().int().min(1).max(5).optional(),
   comments: z.string().max(20_000),

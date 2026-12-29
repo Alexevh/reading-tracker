@@ -1,4 +1,4 @@
-import { ArrowLeft, Pencil, Star, Trash2 } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Pencil, Star, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BookCover } from '../components/BookCover'
@@ -10,6 +10,7 @@ import { Button, Empty, Field, Modal, Panel, plural, useFeedback } from '../comp
 import { deleteBook, rateBook, saveProfile, setStatus, undoFinish } from '../db/actions'
 import { shortDate } from '../domain/dates'
 import type { BookStatus } from '../domain/schema'
+import { openLibraryUrl } from '../openlibrary/openlibrary'
 import { useLibrary } from '../state/library'
 import { NoteCard, QuoteCard } from './JournalPage'
 import { ProgressLine } from './LibraryPage'
@@ -41,7 +42,7 @@ export function BookPage() {
     ['Género', book.genre], ['Editorial', book.publisher], ['Publicado', book.publishedYear?.toString()],
     ['Adquirido', book.acquiredOn && shortDate(book.acquiredOn)], ['Inicio', reading?.startedOn && shortDate(reading.startedOn)],
     ['Final', reading?.finishedOn && shortDate(reading.finishedOn)], ['Abandonado', reading?.abandonedOn && shortDate(reading.abandonedOn)],
-    ['Veces leído', info.timesRead ? String(info.timesRead) : undefined], ['Etiquetas', book.tags.join(', ')],
+    ['Veces leído', info.timesRead ? String(info.timesRead) : undefined], ['Etiquetas', book.tags.join(', ')], ['ISBN', book.isbn],
   ]
   const notes = lib.notes.filter((n) => n.bookId === id)
   const quotes = lib.quotes.filter((q) => q.bookId === id)
@@ -73,6 +74,7 @@ export function BookPage() {
             <Button variant="ghost" onClick={() => void remove()}><Trash2 size={16} />Eliminar</Button>
           </div>
           <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">{details.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt className="text-dust">{k}</dt><dd className="font-body text-base">{v}</dd></div>)}</dl>
+          {book.openLibraryId && <a href={openLibraryUrl(book.openLibraryId)} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm text-gold underline">Ver en Open Library<ExternalLink size={14} /></a>}
           {book.comments && <p className="mt-5 max-w-prose font-body whitespace-pre-wrap">{book.comments}</p>}
         </div>
       </div>

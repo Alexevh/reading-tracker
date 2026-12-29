@@ -2,7 +2,7 @@
 
 Seguimiento de lectura con forma de aventura RPG. Registrás hasta qué página llegaste y la aplicación lleva el avance, la racha, los XP, las misiones y el mapa.
 
-Funciona entera en el navegador: sin servidor, sin cuentas y sin enviar datos a ningún lado. Se instala como aplicación y anda sin conexión después de la primera carga.
+Funciona entera en el navegador: sin servidor, sin cuentas y sin enviar tus datos a ningún lado. Lo único que sale es el código de un libro, cuando elegís buscarlo en Open Library. Se instala como aplicación y anda sin conexión después de la primera carga.
 
 ## Desarrollo
 
@@ -28,6 +28,10 @@ Cada push a `main` corre las pruebas y publica `dist/` en la rama `gh-pages`.
 **Se guardan hechos y se deriva el resto.** Libros, lecturas, sesiones, notas y citas son la fuente. XP y logros se recalculan en la misma transacción que cada cambio, y cada premio lleva un identificador que nombra su motivo (`daily:2027-03-04`, `finish:<lectura>`), por lo que no puede pagarse dos veces.
 
 **Cada año es independiente.** XP, nivel, mapa, logros, metas y estadísticas arrancan de cero el 1 de enero. La biblioteca, el diario y la racha continúan.
+
+## Open Library
+
+Al agregar o editar un libro se puede escribir su ISBN (o el enlace de una edición de [Open Library](https://openlibrary.org)) y tocar «Buscar datos». Completa título, autor, género, páginas, editorial, año y portada, sin pisar lo que ya escribiste, y deja un enlace a la ficha. Es una API gratuita y sin clave. Todo queda guardado en el navegador, así que solo hace falta conexión para buscar. El código está en `src/openlibrary/`.
 
 ## Personal Hub
 

@@ -31,7 +31,7 @@ export function BookCover({ book, className }: { book: Book; className?: string 
 }
 
 /** Reduce la imagen antes de guardarla para no llenar el almacenamiento ni los backups. */
-export async function shrinkImage(file: File): Promise<string> {
+export async function shrinkImage(file: Blob): Promise<string> {
   const bmp = await createImageBitmap(file)
   const scale = Math.min(1, 400 / bmp.width, 640 / bmp.height)
   const canvas = document.createElement('canvas')

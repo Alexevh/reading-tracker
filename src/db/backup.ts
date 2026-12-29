@@ -30,7 +30,10 @@ const TABLES = [
 ] as const satisfies readonly (keyof BackupData)[]
 
 /** Migraciones: MIGRATIONS[n] lleva los datos de la versión n a la n+1. */
-const MIGRATIONS: Record<number, (data: unknown) => unknown> = {}
+const MIGRATIONS: Record<number, (data: unknown) => unknown> = {
+  // La 2 suma isbn y openLibraryId a los libros, ambos opcionales.
+  1: (data) => data,
+}
 
 export async function readAll(): Promise<BackupData> {
   return db.transaction('r', db.tables, async () => ({

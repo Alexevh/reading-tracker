@@ -2,12 +2,15 @@ import { useRef, useState, type FormEvent } from 'react'
 import { saveBook } from '../db/actions'
 import { newId } from '../db/db'
 import type { Book, BookStatus } from '../domain/schema'
+import { fetchCover, lookupBook, parseCode } from '../openlibrary/openlibrary'
 import { useLibrary } from '../state/library'
 import { BookCover, shrinkImage } from './BookCover'
 import { STATUS } from './status'
 import { Button, Field, messageOf, Modal, optionalInt, useFeedback } from './ui'
 
 const GENRES = ['Aventura', 'Biografía', 'Ciencia', 'Ciencia ficción', 'Clásicos', 'Cuento', 'Desarrollo personal', 'Ensayo', 'Fantasía', 'Filosofía', 'Historia', 'Negocios', 'Novela', 'Novela histórica', 'Poesía', 'Policial', 'Psicología', 'Tecnología', 'Terror']
+
+const BAD_CODE = 'Ese código no es válido. Revisá los números del ISBN (10 o 13) o pegá el enlace de una edición de Open Library.'
 
 export function BookForm({ book, onClose }: { book?: Book; onClose: () => void }) {
   const lib = useLibrary()
@@ -18,11 +21,15 @@ export function BookForm({ book, onClose }: { book?: Book; onClose: () => void }
     title: book?.title ?? '', author: book?.author ?? '', genre: book?.genre ?? '', totalPages: book?.totalPages?.toString() ?? '',
     publisher: book?.publisher ?? '', publishedYear: book?.publishedYear?.toString() ?? '', acquiredOn: book?.acquiredOn ?? '',
     status: (book?.status ?? 'pending') as BookStatus, rating: book?.rating, comments: book?.comments ?? '', tags: book?.tags.join(', ') ?? '',
+    code: book?.isbn ?? book?.openLibraryId ?? '', isbn: book?.isbn, openLibraryId: book?.openLibraryId,
     previousReads: String(book?.previousReads ?? 0), cover: book?.cover,
     startedOn: info?.reading?.startedOn ?? '', finishedOn: info?.reading?.finishedOn ?? '', initialPage: String(info?.reading?.initialPage ?? 0),
   })
   const [error, setError] = useState('')
   const busy = useRef(false)
+  const [search, setSearch] = useState<{ busy: boolean; text: string }>({ busy: false, text: '' })
+  /** Lo que completó la última búsqueda: otra búsqueda puede reemplazarlo, lo escrito a mano no. */
+  const filled = useRef<Partial<typeof f>>({})
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }))
   const text = (k: 'title' | 'author' | 'genre' | 'publisher' | 'tags' | 'totalPages' | 'publishedYear' | 'previousReads' | 'initialPage' | 'acquiredOn' | 'startedOn' | 'finishedOn') =>
     ({ value: f[k], onChange: (e: { target: { value: string } }) => set(k, e.target.value) })
@@ -38,17 +45,58 @@ export function BookForm({ book, onClose }: { book?: Book; onClose: () => void }
     }
   }
 
+  const fill = (values: Partial<typeof f>) => {
+    const before = filled.current
+    filled.current = { ...before, ...values }
+    setF((p) => {
+      const next = { ...p }
+      for (const k of Object.keys(values) as (keyof typeof f)[]) if (!p[k] || p[k] === before[k]) Object.assign(next, { [k]: values[k] })
+      return next
+    })
+  }
+
+  const lookup = async () => {
+    if (search.busy) return
+    const code = parseCode(f.code)
+    if (!code) return setSearch({ busy: false, text: BAD_CODE })
+    setSearch({ busy: true, text: 'Buscando en Open Library…' })
+    try {
+      const b = await lookupBook(code)
+      setF((p) => ({ ...p, isbn: b.isbn, openLibraryId: b.openLibraryId }))
+      fill({
+        title: b.title, author: b.author, genre: b.genre, publisher: b.publisher,
+        totalPages: b.totalPages?.toString() ?? '', publishedYear: b.publishedYear?.toString() ?? '', cover: undefined,
+      })
+      let text = `Encontrado: «${b.title}». Revisá los datos antes de guardar.`
+      if (b.coverUrl) {
+        setSearch({ busy: true, text: 'Datos completados. Trayendo la portada…' })
+        try {
+          fill({ cover: await shrinkImage(await fetchCover(b.coverUrl)) })
+        } catch (err) {
+          console.warn(err)
+          text += ' La portada no se pudo descargar.'
+        }
+      }
+      setSearch({ busy: false, text })
+    } catch (err) {
+      setSearch({ busy: false, text: messageOf(err) })
+    }
+  }
+
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (busy.current) return
+    if (busy.current || search.busy) return
     const ints = [f.totalPages, f.publishedYear, f.previousReads, f.initialPage].map(optionalInt)
     if (!f.title.trim()) return setError('El título es obligatorio.')
     if (ints.some((n) => n !== undefined && !Number.isInteger(n))) return setError('Páginas, año y lecturas tienen que ser números enteros.')
     const [totalPages, publishedYear, previousReads, initialPage] = ints
     if (totalPages !== undefined && totalPages < 1) return setError('El total de páginas tiene que ser mayor que cero.')
+    const code = parseCode(f.code)
+    if (f.code.trim() && !code) return setError(BAD_CODE)
     busy.current = true
     try {
       await saveBook({
+        isbn: f.isbn, openLibraryId: f.openLibraryId, ...code,
         id, title: f.title, author: f.author, genre: f.genre, totalPages, publishedYear, previousReads: previousReads ?? 0, cover: f.cover,
         publisher: f.publisher.trim() || undefined, acquiredOn: f.acquiredOn || undefined, status: f.status, rating: f.rating, comments: f.comments,
         tags: [...new Set(f.tags.split(',').map((t) => t.trim()).filter(Boolean))],
@@ -67,6 +115,15 @@ export function BookForm({ book, onClose }: { book?: Book; onClose: () => void }
   return (
     <Modal title={book ? 'Editar libro' : 'Agregar libro'} onClose={onClose} wide>
       <form onSubmit={submit} noValidate>
+        <Field label="Código del libro" hint="ISBN, el número del código de barras. Los datos salen de Open Library." className="mb-6">{(i) => (
+          <div className="flex gap-2">
+            <input id={i} className="field min-w-0 flex-1" autoFocus={!book} autoComplete="off" placeholder="978…" readOnly={search.busy} value={f.code}
+              onChange={(e) => { const code = e.target.value; setF((p) => ({ ...p, code, isbn: undefined, openLibraryId: undefined })); setSearch({ busy: false, text: '' }) }}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void lookup() } }} />
+            <Button className="shrink-0" disabled={search.busy || !f.code.trim()} onClick={() => void lookup()}>Buscar datos</Button>
+          </div>
+        )}</Field>
+        <p role="status" className={search.text ? '-mt-3 mb-6 text-sm' : 'sr-only'}>{search.text}</p>
         <div className="grid gap-6 sm:grid-cols-[9rem_1fr]">
           <div className="mx-auto w-32 sm:w-full">
             <BookCover book={{ id, title: f.title || 'Título', author: f.author, cover: f.cover, genre: '', status: 'pending', comments: '', tags: [], previousReads: 0, createdAt: '', updatedAt: '' }} />
@@ -77,7 +134,7 @@ export function BookForm({ book, onClose }: { book?: Book; onClose: () => void }
             {f.cover && <Button variant="ghost" className="w-full" onClick={() => set('cover', undefined)}>Quitar</Button>}
           </div>
           <div className="space-y-4">
-            <Field label="Título">{(i) => <input id={i} className="field" autoFocus required {...text('title')} />}</Field>
+            <Field label="Título">{(i) => <input id={i} className="field" autoFocus={!!book} required {...text('title')} />}</Field>
             <Field label="Autor">{(i) => <input id={i} className="field" {...text('author')} />}</Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Género">{(i) => <><input id={i} className="field" list="genres" {...text('genre')} /><datalist id="genres">{genres.map((g) => <option key={g} value={g} />)}</datalist></>}</Field>
@@ -111,7 +168,7 @@ export function BookForm({ book, onClose }: { book?: Book; onClose: () => void }
         {error && <p role="alert" className="mt-4 rounded border border-ember bg-[#3a1814] px-3 py-2 text-sm">{error}</p>}
         <div className="mt-6 flex justify-end gap-2">
           <Button onClick={onClose}>Cancelar</Button>
-          <Button type="submit" variant="primary">{book ? 'Guardar cambios' : 'Agregar libro'}</Button>
+          <Button type="submit" variant="primary" disabled={search.busy}>{book ? 'Guardar cambios' : 'Agregar libro'}</Button>
         </div>
       </form>
     </Modal>

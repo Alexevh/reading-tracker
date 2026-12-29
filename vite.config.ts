@@ -3,7 +3,8 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
-// Solo en el sitio compilado: el navegador bloquea cualquier conexión a otro servidor.
+// Solo en el sitio compilado: el navegador bloquea cualquier conexión a otro servidor,
+// salvo Open Library, que sirve sus portadas desde archive.org.
 const csp = {
   name: 'csp',
   apply: 'build' as const,
@@ -13,7 +14,7 @@ const csp = {
       injectTo: 'head-prepend' as const,
       attrs: {
         'http-equiv': 'Content-Security-Policy',
-        content: "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'none'",
+        content: "default-src 'self'; connect-src 'self' https://openlibrary.org https://covers.openlibrary.org https://archive.org https://*.archive.org; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'none'",
       },
     },
   ],

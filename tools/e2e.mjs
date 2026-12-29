@@ -111,6 +111,46 @@ const scenarios = {
     await context.close()
   },
 
+  async 'datos desde Open Library'() {
+    const { page, problems, context } = await open(MOBILE, '2027-01-04T21:00:00')
+    const cors = { 'access-control-allow-origin': '*' }
+    const edition = (n, title, cover) => ({ key: `/books/OL${n}M`, title, authors: [{ name: 'J. R. R. Tolkien' }], number_of_pages: 407, publish_date: '2011', publishers: [{ name: 'HarperCollins' }], subjects: [{ name: 'Fantasy' }], ...(cover && { cover: { large: 'https://covers.openlibrary.org/b/id/1-L.jpg' } }) })
+    await page.route('https://openlibrary.org/**', (r) => {
+      const json = r.request().url().includes('9780261103573') ? { a: edition(1, 'La comunidad del anillo', true) } : r.request().url().includes('9788420471839') ? { a: edition(2, 'Otro título') } : {}
+      return r.fulfill({ json, headers: cors })
+    })
+    await page.route('https://covers.openlibrary.org/**', (r) => r.fulfill({ path: 'public/icon-192.png', headers: cors }))
+    await go(page, '/biblioteca?nuevo')
+    const code = page.getByLabel('Código del libro')
+    await code.fill('9780261103574')
+    await code.press('Enter')
+    await page.getByText('Ese código no es válido').waitFor()
+    await code.fill('9780306406157')
+    await code.press('Enter')
+    await page.getByText('Open Library no tiene ese código').waitFor()
+    await page.getByLabel('Autor').fill('Tolkien')
+    await code.fill('9788420471839')
+    await code.press('Enter')
+    await page.getByText('Encontrado: «Otro título»').waitFor()
+    // Otra búsqueda reemplaza lo que completó la anterior, pero no lo escrito a mano.
+    await code.fill('978-0-261-10357-3')
+    await page.getByRole('button', { name: 'Buscar datos' }).click()
+    await page.getByText('Encontrado: «La comunidad del anillo»').waitFor()
+    assert.equal(await page.getByLabel('Título').inputValue(), 'La comunidad del anillo')
+    assert.equal(await page.getByLabel('Autor').inputValue(), 'Tolkien')
+    assert.equal(await page.getByLabel('Páginas', { exact: true }).inputValue(), '407')
+    if (shots) await page.screenshot({ path: `${shots}/open-library.png` })
+    await page.getByRole('button', { name: 'Agregar libro' }).last().click()
+    await page.getByText('ya está en tu biblioteca').waitFor()
+    await page.reload()
+    await page.getByRole('link', { name: /La comunidad del anillo/ }).first().click()
+    assert.equal(await page.getByRole('link', { name: 'Ver en Open Library' }).getAttribute('href'), 'https://openlibrary.org/books/OL1M')
+    assert.match(await page.locator('main img').first().getAttribute('src'), /^data:image\/jpeg/)
+    await page.getByText('9780261103573').waitFor()
+    assert.deepEqual(problems.filter((p) => !/^Pedido externo: https:\/\/(covers\.)?openlibrary\.org\//.test(p)), [])
+    await context.close()
+  },
+
   async 'pantallas en escritorio'() { await screens(DESKTOP, 'escritorio') },
   async 'pantallas en tablet'() { await screens({ width: 820, height: 1100 }, 'tablet') },
   async 'pantallas en móvil'() { await screens(MOBILE, 'movil') },
