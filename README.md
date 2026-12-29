@@ -23,7 +23,7 @@ Cada push a `main` corre las pruebas y publica `dist/` en la rama `gh-pages`.
 | `src/domain` | Reglas puras: páginas, XP, racha, niveles, misiones, atributos, estadísticas. Sin navegador ni base de datos. |
 | `src/db` | IndexedDB con Dexie, operaciones transaccionales, backup e importación. |
 | `src/state` | Datos vivos y año seleccionado para la interfaz. |
-| `src/components`, `src/pages` | Interfaz. El avatar y el mapa son SVG propios. |
+| `src/components`, `src/pages` | Interfaz. El avatar es SVG; el mapa se modela en Blender (`tools/map`). |
 
 **Se guardan hechos y se deriva el resto.** Libros, lecturas, sesiones, notas y citas son la fuente. XP y logros se recalculan en la misma transacción que cada cambio, y cada premio lleva un identificador que nombra su motivo (`daily:2027-03-04`, `finish:<lectura>`), por lo que no puede pagarse dos veces.
 

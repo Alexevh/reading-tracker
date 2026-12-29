@@ -49,7 +49,7 @@ export default defineConfig({
         shortcuts: [{ name: 'Registrar lectura', url: './#/registrar' }],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
         globIgnores: ['**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese,math,symbols}-*.woff2'],
       },
     }),

@@ -90,7 +90,7 @@ export function DashboardPage() {
             </section>
           )}
           <Panel title="Camino recorrido" action={<More to="/mapa">Ver el mapa</More>}>
-            <div className="overflow-hidden rounded-sm"><AdventureMap books={c.finished.length} /></div>
+            <div className="overflow-hidden rounded-sm"><AdventureMap books={c.finished.length} compact /></div>
             <p className="mt-3 font-body text-sm text-dust">{nextRegion ? `${plural(nextRegion.books - c.finished.length, 'libro')} más para llegar a ${nextRegion.name}.` : 'Recorriste todas las regiones del año.'}</p>
           </Panel>
           <Panel title={`Metas de ${year}`} action={<More to="/estadisticas">Estadísticas</More>}>
