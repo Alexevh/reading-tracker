@@ -11,6 +11,7 @@ import { App } from './App'
 import { CrashScreen } from './components/CrashScreen'
 import { Startup } from './components/Startup'
 import { FeedbackProvider } from './components/ui'
+import { HubSync } from './hub/HubSync'
 import { LibraryProvider } from './state/library'
 
 createRoot(document.getElementById('root')!).render(
@@ -21,6 +22,7 @@ createRoot(document.getElementById('root')!).render(
           <FeedbackProvider>
             <LibraryProvider fallback={<p className="grid min-h-dvh place-items-center font-display text-dust">Encendiendo las velas…</p>}>
               <Startup />
+              <HubSync />
               <App />
             </LibraryProvider>
           </FeedbackProvider>
