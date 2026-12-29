@@ -35,7 +35,7 @@ Al agregar o editar un libro se puede escribir su ISBN (o el enlace de una edici
 
 ## Personal Hub
 
-Al abrir y después de cada cambio, la app deja en el navegador un resumen para [Personal Hub](https://alexevh.github.io/personal-hub/): sesiones, libros terminados, nivel y metas del año. No incluye notas, citas ni comentarios. El código está en `src/hub/`. Si el hub no existe o falla, la app funciona igual.
+Al abrir y después de cada cambio, la app deja en el navegador un resumen para [Personal Hub](https://alexevh.github.io/personal-hub/): sesiones, libros terminados, días en que se cargaron libros, nivel y metas del año. No incluye notas, citas ni comentarios. El código está en `src/hub/`. Si el hub no existe o falla, la app funciona igual.
 
 ## Reglas
 

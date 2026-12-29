@@ -1,4 +1,4 @@
-import { FIRST_YEAR, yearOf } from '../domain/dates'
+import { dayOf, FIRST_YEAR, yearOf } from '../domain/dates'
 import { buildEngine, buildYear } from '../domain/engine'
 import type { Facts, Goal } from '../domain/schema'
 import type { HubEvent, HubSummaryInput } from './hub-client'
@@ -15,6 +15,24 @@ function goalsMetOn(facts: Facts, { year, books, pages }: Goal): string | undefi
   return pagesOn && booksOn && (pagesOn > booksOn ? pagesOn : booksOn)
 }
 
+/**
+ * Días en que se cargaron libros o lecturas viejas. Llevan la fecha en que se leyeron, así que sin esto
+ * el hub no se entera de que ese día se usó la app. Un evento por día, sin importar cuánto se cargó.
+ */
+function catalogueDays(facts: Facts): HubEvent[] {
+  const days = new Map<string, number>()
+  const mark = (createdAt: string, books: number) => {
+    const day = dayOf(new Date(createdAt))
+    days.set(day, (days.get(day) ?? 0) + books)
+  }
+  for (const b of facts.books) mark(b.createdAt, 1)
+  for (const s of facts.sessions) if (s.date !== dayOf(new Date(s.createdAt))) mark(s.createdAt, 0)
+  return [...days].map(([date, books]) => ({
+    id: `registro-${date}`, date, category: 'biblioteca',
+    description: books ? `${books} ${books === 1 ? 'libro agregado' : 'libros agregados'} a la biblioteca` : 'Lecturas anteriores registradas',
+  }))
+}
+
 /** Resumen para Personal Hub: sesiones y libros terminados. Las notas, citas y comentarios no salen de la app. */
 export function hubSummary(facts: Facts, today: string, goalOf: (year: number) => Goal): HubSummaryInput {
   const engine = buildEngine(facts, today)
@@ -29,6 +47,7 @@ export function hubSummary(facts: Facts, today: string, goalOf: (year: number) =
       description: `Lectura de «${title(s.bookId)}», ${s.pages} ${s.pages === 1 ? 'página' : 'páginas'}`,
     })),
     ...facts.readings.flatMap((r) => (r.finishedOn ? [{ id: `libro-${r.id}`, date: r.finishedOn, category: 'libro', description: `Libro terminado: «${title(r.bookId)}»` }] : [])),
+    ...catalogueDays(facts),
   ]
   for (let y = FIRST_YEAR; y <= yearOf(today); y++) {
     const date = goalsMetOn(facts, goalOf(y))
