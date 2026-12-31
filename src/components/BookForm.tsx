@@ -8,7 +8,7 @@ import { BookCover, shrinkImage } from './BookCover'
 import { STATUS } from './status'
 import { Button, Field, messageOf, Modal, optionalInt, useFeedback } from './ui'
 
-const GENRES = ['Aventura', 'Biografía', 'Ciencia', 'Ciencia ficción', 'Clásicos', 'Cuento', 'Desarrollo personal', 'Ensayo', 'Fantasía', 'Filosofía', 'Historia', 'Negocios', 'Novela', 'Novela histórica', 'Poesía', 'Policial', 'Psicología', 'Tecnología', 'Terror']
+const GENRES = ['Arte', 'Aventura', 'Biografía', 'Ciencia', 'Ciencia ficción', 'Clásicos', 'Cómic', 'Cuento', 'Desarrollo personal', 'Distopía', 'Economía', 'Ensayo', 'Fantasía', 'Ficción literaria', 'Filosofía', 'Historia', 'Humor', 'Infantil', 'Juvenil', 'Memorias', 'Narrativa latinoamericana', 'Negocios', 'Novela', 'Novela histórica', 'Poesía', 'Policial', 'Política', 'Psicología', 'Religión', 'Romance', 'Teatro', 'Tecnología', 'Terror', 'Thriller', 'Viajes']
 
 const BAD_CODE = 'Ese código no es válido. Revisá los números del ISBN (10 o 13) o pegá el enlace de una edición de Open Library.'
 

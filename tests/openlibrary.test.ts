@@ -36,6 +36,9 @@ describe('respuesta de Open Library', () => {
     expect(genre('Fiction', 'Novela', 'Epic literature', 'Magic Realism', 'Spanish', 'Fantasy')).toBe('Novela')
     expect(genre('Science fiction', 'Ciencia-ficción', 'Fantasy fiction', 'Fiction', 'Ecology', 'Romans')).toBe('Ciencia ficción')
     expect(genre('Non-Fiction', 'World history', 'History', 'Psychology', 'Science', 'Humans')).toBe('Historia')
+    expect(genre('Fiction', 'Fiction, literary', 'Families', 'Fantasy', 'Ireland', 'Friendship')).toBe('Ficción literaria')
+    expect(genre('Fiction', 'Latin American fiction', 'Novela', 'Magic Realism', 'Spanish', 'Fantasy')).toBe('Narrativa latinoamericana')
+    expect(genre('Thrillers', 'Suspense')).toBe('Thriller')
     expect(genre('Bicycles')).toBe('')
   })
   it('buscando por identificador toma el ISBN de la ficha', () => {

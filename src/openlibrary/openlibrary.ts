@@ -52,6 +52,7 @@ const FICTION: [RegExp, string][] = [
   [/science fiction|ciencia[- ]ficci[oó]n/i, 'Ciencia ficción'], [/fantasy|fant[aá]stica|fantas[ií]a/i, 'Fantasía'],
   [/historical fiction|novela hist[oó]rica/i, 'Novela histórica'], [/detective|mystery|polic[ií]a/i, 'Policial'],
   [/horror|terror/i, 'Terror'], [/short stories|cuentos/i, 'Cuento'],
+  [/thriller|suspense/i, 'Thriller'], [/romance fiction|fiction, romance|love stories|novela rom[aá]ntica/i, 'Romance'],
 ]
 const NON_FICTION: [RegExp, string][] = [
   [/poetry|poes[ií]a/i, 'Poesía'], [/biograph|biograf/i, 'Biografía'], [/philosophy|filosof[ií]a/i, 'Filosofía'],
@@ -66,7 +67,9 @@ function genreOf(subjects: string[]): string {
   const top = (rules: [RegExp, string][]) =>
     rules.map(([re, genre]) => ({ genre, votes: subjects.filter((s) => re.test(s)).length })).filter((x) => x.votes >= min).sort((a, b) => b.votes - a.votes)[0]?.genre
   const fiction = subjects.some((s) => /\bfiction\b|ficci[oó]n|novela/i.test(s) && !/non-?\s?fiction|no ficci[oó]n/i.test(s))
-  return top(FICTION) ?? (fiction ? 'Novela' : top(NON_FICTION)) ?? ''
+  const literary = subjects.some((s) => /literary fiction|fiction, literary|fiction \/ literary|ficci[oó]n literaria/i.test(s))
+  const latin = fiction && subjects.some((s) => /latin ?american (fiction|literature)|latin america, fiction|spanish american fiction|(narrativa|novela|literatura) (latino|hispano)americana/i.test(s))
+  return top(FICTION) ?? (latin ? 'Narrativa latinoamericana' : literary ? 'Ficción literaria' : fiction ? 'Novela' : top(NON_FICTION)) ?? ''
 }
 
 const names = (list: { name: string }[] | undefined) => [...new Set((list ?? []).map((x) => x.name.trim()).filter(Boolean))]
